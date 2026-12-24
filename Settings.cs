@@ -31,7 +31,7 @@ namespace Gribland
 
         #region Координаты торговых точек
         // Координаты точек, доступные всем
-        private static readonly List<Point> BasicPoints = 
+        private static readonly Point[] BasicPoints = 
         [
             new(750, 344),	new(958, 344),
             new(750, 392),	new(958, 392),
@@ -44,7 +44,7 @@ namespace Gribland
         ];
 
         // Координаты точек, запрещённые Инженеру
-        private static readonly List<Point> ForbiddenForEngineer =
+        private static readonly Point[] ForbiddenForEngineer =
         [
             new(958, 680),
             new(1166, 344),
@@ -52,7 +52,7 @@ namespace Gribland
         ];
 
         // Координаты точек, запрещённые Пчеловоду
-        private static readonly List<Point> ForbiddenForBeekeeper =
+        private static readonly Point[] ForbiddenForBeekeeper =
         [
             new(1166, 488),
             new(1166, 536)
@@ -78,14 +78,14 @@ namespace Gribland
         ];
         #endregion Координаты торговых точек
 
-        public static Point[] TradingButtonPoints(TraderType traderType)
+        public static IReadOnlyList<Point> TradingButtonPoints(TraderType traderType)
         {
             return traderType switch
             {
               TraderType.Engineer => EngineerTradePoints,  
               TraderType.Beekeeper => BeekeeperTradePoints,
               TraderType.Normal => NormalTradePoints,
-              _ => throw new ArgumentException(nameof(traderType))
+              _ => throw new ArgumentOutOfRangeException(nameof(traderType))
             };
         }
     }

@@ -68,8 +68,36 @@ namespace Gribland.Input
 
         public static void LeftClick()
         {
-            LeftDown();
-            LeftUp();
+            INPUT[] inputs =
+            [
+                new INPUT
+                {
+                    type = INPUT_MOUSE,
+                    mi = new MOUSEINPUT
+                    {
+                        dwFlags = MOUSEEVENTF_LEFTDOWN
+                    }
+                },
+                new INPUT
+                {
+                    type = INPUT_MOUSE,
+                    mi = new MOUSEINPUT
+                    {
+                        dwFlags = MOUSEEVENTF_LEFTUP
+                    }
+                }
+            ];
+
+            uint sent = SendInput(
+                (uint)inputs.Length,
+                inputs,
+                Marshal.SizeOf<INPUT>()
+            );
+
+            if (sent != inputs.Length)
+                throw new InvalidOperationException(
+                    "Не удалось отправить событие мыши."
+                );
         }
 
         public static void RightClick()

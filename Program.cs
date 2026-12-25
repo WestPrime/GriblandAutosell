@@ -1,38 +1,36 @@
-using Gribland.Enums;
+using Gribland.Input;
 using Gribland.Models;
+using System.Diagnostics;
 
 namespace Gribland
 {
     class Program
     {
-        static void Main()
+        static async Task Main()
         {
-            using ScreenCapture capture = new();
-            ScreenAnalysis analysis = new(capture);
+            MouseControl.MoveTo(new Point(600, 300));
 
-            Console.WriteLine("Нажми ESC для выхода.");
+            using CancellationTokenSource cts = new();
 
-            while (true)
-            {
-                capture.Update();
+            Stopwatch stopwatch = Stopwatch.StartNew();
 
-                if (analysis.IsTradingGUIOpen())
-                {
-                    TraderType traderType = analysis.GetTraderType();
+            Task<long> clickTask = Task.Run(
+                () => Clicker.Run(cts.Token)
+            );
 
-                    IEnumerable<Point> activeButtons =
-                        analysis.GetActiveTradingButtons(traderType);
+            await Task.Delay(3000);
 
-                    Console.WriteLine($"Торговец: {traderType}");
+            cts.Cancel();
 
-                    foreach (Point point in activeButtons)
-                    {
-                        Console.WriteLine($"Активная ячейка: {point}");
-                    }
-                }
+            long clicks = await clickTask;
 
-                Thread.Sleep(5000);
-            }
+            stopwatch.Stop();
+
+            double cps = clicks / stopwatch.Elapsed.TotalSeconds;
+
+            Console.WriteLine($"Кликов: {clicks:N0}");
+            Console.WriteLine($"Время: {stopwatch.Elapsed.TotalSeconds:F3} сек.");
+            Console.WriteLine($"Скорость: {cps:F1} CPS");
         }
     }
 }

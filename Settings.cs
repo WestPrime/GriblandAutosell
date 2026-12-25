@@ -24,6 +24,9 @@ namespace Gribland
         // Интервал проверки ячейки
         public static readonly int ScreenCheckInterval = 100;
 
+        // Целевой CPS
+        public static readonly int TargetCPS = 600;
+
         // Торговцы
         public static readonly IReadOnlyList<TraderSettings> Traders =
         [

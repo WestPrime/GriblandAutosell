@@ -5,14 +5,24 @@ namespace Gribland
 {
     public static class Settings
     {
+        // Начало имени окна
         public static readonly string WindowTitle = "GribLand";
         public static readonly Point CaptureAnchor = new(623, 175);
         public static readonly int CaptureWidth = 674;
         public static readonly int CaptureHeight = 556;
 
-        // Точка проверки GUI торговца
+        // Точка и цвет проверки GUI торговца
         public static readonly Point TradingGUIPoint = new(877, 246);
         public static readonly RgbColor TradingGUIColor = new(255, 255, 85);
+        
+        // Цвет стрелочки доступной сделки
+        public static readonly RgbColor TradingButtonActiveColor = new(197, 197, 197);
+
+        // Количество кликов за серию
+        public static readonly int MaxClicks = 50;
+
+        // Интервал проверки ячейки
+        public static readonly int ScreenCheckInterval = 100;
 
         // Торговцы
         public static readonly IReadOnlyList<TraderSettings> Traders =

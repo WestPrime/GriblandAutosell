@@ -25,7 +25,7 @@ namespace Gribland
         public static readonly int ScreenCheckInterval = 100;
 
         // Целевой CPS
-        public static readonly int TargetCPS = 600;
+        public static readonly int TargetCPS = 200;
 
         // Торговцы
         public static readonly IReadOnlyList<TraderSettings> Traders =

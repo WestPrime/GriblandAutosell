@@ -1,6 +1,5 @@
 using Gribland.Input;
 using Gribland.Models;
-using System.Diagnostics;
 
 namespace Gribland
 {
@@ -8,29 +7,140 @@ namespace Gribland
     {
         static async Task Main()
         {
+            using ScreenCapture capture = new();
+            ScreenAnalysis analysis = new(capture);
+
+            using CancellationTokenSource shutdown = new();
+
+            Console.CancelKeyPress += (_, e) =>
+            {
+                e.Cancel = true;
+                shutdown.Cancel();
+            };
+
             MouseControl.MoveTo(new Point(600, 300));
 
-            using CancellationTokenSource cts = new();
+            Console.WriteLine("Gribland Autosell запущен.");
+            Console.WriteLine("Для остановки нажмите Ctrl+C.");
 
-            Stopwatch stopwatch = Stopwatch.StartNew();
+            try
+            {
+                await RunController(
+                    capture,
+                    analysis,
+                    shutdown.Token
+                );
+            }
+            catch (OperationCanceledException)
+            {
+                // Штатная остановка
+            }
 
-            Task<long> clickTask = Task.Run(
-                () => Clicker.Run(cts.Token)
-            );
+            Console.WriteLine("Работа завершена.");
+        }
 
-            await Task.Delay(3000);
+        static async Task RunController(
+            ScreenCapture capture,
+            ScreenAnalysis analysis,
+            CancellationToken token)
+        {
+            while (!token.IsCancellationRequested)
+            {
+                // 1. Получаем актуальный кадр
+                capture.Update();
 
-            cts.Cancel();
+                // 2. Проверяем наличие торгового интерфейса
+                if (!analysis.IsTradingGUIOpen())
+                {
+                    await Task.Delay(
+                        Settings.ScreenCheckInterval,
+                        token
+                    );
 
-            long clicks = await clickTask;
+                    continue;
+                }
 
-            stopwatch.Stop();
+                // 3. Определяем торговца
+                var traderType = analysis.GetTraderType();
 
-            double cps = clicks / stopwatch.Elapsed.TotalSeconds;
+                // 4. Ищем доступные предложения
+                Point[] activeButtons = analysis
+                    .GetActiveTradingButtons(traderType)
+                    .ToArray();
 
-            Console.WriteLine($"Кликов: {clicks:N0}");
-            Console.WriteLine($"Время: {stopwatch.Elapsed.TotalSeconds:F3} сек.");
-            Console.WriteLine($"Скорость: {cps:F1} CPS");
+                if (activeButtons.Length == 0)
+                {
+                    Console.WriteLine("Нет доступных предложений.");
+
+                    await Task.Delay(
+                        Settings.ScreenCheckInterval,
+                        token
+                    );
+
+                    continue;
+                }
+
+                // 5. Выбираем первую доступную ячейку
+                Point target = activeButtons[0];
+
+                Point clickPoint = new(
+                    target.X + 77,
+                    target.Y
+                );
+
+                Console.WriteLine(
+                    $"Обрабатываем ячейку: {target.X}, {target.Y}"
+                );
+
+                MouseControl.MoveTo(clickPoint);
+
+                // 6. Запускаем непрерывный поток кликов
+                using CancellationTokenSource clickCts =
+                    CancellationTokenSource.CreateLinkedTokenSource(token);
+
+                Task<long> clickTask = Task.Run(() => Clicker.Run(clickPoint, clickCts.Token));
+
+                try
+                {
+                    while (!token.IsCancellationRequested)
+                    {
+                        await Task.Delay(
+                            Settings.ScreenCheckInterval,
+                            token
+                        );
+
+                        // Проверяем, не завершился ли кликер с ошибкой
+                        if (clickTask.IsFaulted)
+                            await clickTask;
+
+                        // 7. Получаем новый кадр
+                        capture.Update();
+
+                        // Торговец мог закрыть интерфейс
+                        if (!analysis.IsTradingGUIOpen())
+                        {
+                            Console.WriteLine("Торговый интерфейс закрыт.");
+                            break;
+                        }
+
+                        // 8. Проверяем цвет выбранной ячейки
+                        if (!analysis.IsTradingButtonActive(target))
+                        {
+                            Console.WriteLine("Предложение обработано.");
+                            break;
+                        }
+                    }
+                }
+                finally
+                {
+                    // 9. Останавливаем клики и дожидаемся завершения
+                    clickCts.Cancel();
+                    await clickTask;
+                }
+
+                // Возвращаемся к началу цикла:
+                // новый скриншот и повторное сканирование.
+            }
         }
     }
 }

@@ -1,12 +1,12 @@
-
 using Gribland.Input;
+using Gribland.Models;
 using System.Diagnostics;
 
 namespace Gribland
 {
     public static class Clicker
     {
-        public static long Run(CancellationToken token)
+        public static long Run(Point clickPoint, CancellationToken token)
         {
             int targetCps = Settings.TargetCPS;
 
@@ -22,6 +22,9 @@ namespace Gribland
 
                 while (!token.IsCancellationRequested)
                 {
+                    if (!MouseControl.IsCursorAt(clickPoint))
+                        MouseControl.MoveTo(clickPoint);
+
                     MouseControl.LeftClick();
                     clicks++;
                 }
@@ -44,21 +47,14 @@ namespace Gribland
                     if (remaining <= 0)
                         break;
 
-                    // Грубое ожидание
-                    if (remaining > Stopwatch.Frequency / 500)
-                    {
-                        if (token.WaitHandle.WaitOne(1))
-                            break;
-                    }
-                    // Точное ожидание последних ~2 мс
-                    else
-                    {
-                        Thread.SpinWait(10);
-                    }
+                    Thread.SpinWait(10);
                 }
 
                 if (token.IsCancellationRequested)
                     break;
+
+                if (!MouseControl.IsCursorAt(clickPoint))
+                    MouseControl.MoveTo(clickPoint);
 
                 MouseControl.LeftClick();
                 totalClicks++;

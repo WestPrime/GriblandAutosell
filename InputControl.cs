@@ -1,4 +1,3 @@
-
 using System.Runtime.InteropServices;
 using Gribland.Models;
 
@@ -13,6 +12,16 @@ namespace Gribland.Input
         private const uint MOUSEEVENTF_LEFTUP = 0x0004;
         private const uint MOUSEEVENTF_RIGHTDOWN = 0x0008;
         private const uint MOUSEEVENTF_RIGHTUP = 0x0010;
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct POINT
+        {
+            public int X;
+            public int Y;
+        }
+
+        [DllImport("user32.dll")]
+        private static extern bool GetCursorPos(out POINT lpPoint);
 
         [StructLayout(LayoutKind.Sequential)]
         private struct INPUT
@@ -104,6 +113,17 @@ namespace Gribland.Input
         {
             RightDown();
             RightUp();
+        }
+
+        public static bool IsCursorAt(Point point)
+        {
+            if (!GetCursorPos(out POINT cursor))
+                throw new InvalidOperationException(
+                    "Не удалось получить положение курсора."
+                );
+
+            return cursor.X == point.X &&
+                   cursor.Y == point.Y;
         }
 
         private static void SendMouseInput(int x, int y, uint flags)

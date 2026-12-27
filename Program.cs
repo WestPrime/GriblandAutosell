@@ -5,6 +5,17 @@ namespace Gribland
 {
     class Program
     {
+        static async Task PrepareScreenForScan(ScreenCapture capture, CancellationToken token)
+        {
+            MouseControl.MoveTo(new Point(600, 300));
+
+            // Даём игре время убрать тултип
+            await Task.Delay(100, token);
+
+            // Получаем чистый кадр
+            capture.Update();
+        }
+
         static async Task Main()
         {
             using ScreenCapture capture = new();
@@ -52,13 +63,12 @@ namespace Gribland
                 // 2. Проверяем наличие торгового интерфейса
                 if (!analysis.IsTradingGUIOpen())
                 {
-                    await Task.Delay(
-                        Settings.ScreenCheckInterval,
-                        token
-                    );
-
+                    await Task.Delay(Settings.ScreenCheckInterval, token);
                     continue;
                 }
+
+                // Подготавливаем экран к распознаванию
+                await PrepareScreenForScan(capture, token);
 
                 // 3. Определяем торговца
                 var traderType = analysis.GetTraderType();

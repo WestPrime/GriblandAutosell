@@ -3,6 +3,26 @@ using Gribland.Models;
 
 namespace Gribland.Input
 {
+    public static class KeyboardControl
+    {
+        private const byte VK_ESCAPE = 0x1B;
+        private const uint KEYEVENTF_KEYUP = 0x0002;
+
+        [DllImport("user32.dll")]
+        private static extern void keybd_event(
+            byte bVk,
+            byte bScan,
+            uint dwFlags,
+            UIntPtr dwExtraInfo
+        );
+
+        public static void PressEscape()
+        {
+            keybd_event(VK_ESCAPE, 0, 0, UIntPtr.Zero);
+            keybd_event(VK_ESCAPE, 0, KEYEVENTF_KEYUP, UIntPtr.Zero);
+        }
+    }
+
     public static class MouseControl
     {
         private const uint INPUT_MOUSE = 0;

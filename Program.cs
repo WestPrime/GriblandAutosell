@@ -55,6 +55,8 @@ namespace Gribland
             ScreenAnalysis analysis,
             CancellationToken token)
         {
+            bool noTradesHandled = false;
+
             while (!token.IsCancellationRequested)
             {
                 // 1. Получаем актуальный кадр
@@ -82,13 +84,19 @@ namespace Gribland
                 {
                     Console.WriteLine("Нет доступных предложений.");
 
-                    await Task.Delay(
-                        Settings.ScreenCheckInterval,
-                        token
-                    );
+                    if (!noTradesHandled)
+                    {
+                        Console.WriteLine("Торговля завершена!");
 
+                        KeyboardControl.PressEscape();
+                        noTradesHandled = true;
+                    }
+
+                    await Task.Delay(Settings.ScreenCheckInterval, token);
                     continue;
                 }
+
+                noTradesHandled = false;
 
                 // 5. Выбираем первую доступную ячейку
                 Point target = activeButtons[0];
